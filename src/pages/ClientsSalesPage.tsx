@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, Plus, Receipt, Star, UserPlus, Users } from 'lucide-react';
 import type { AppState, Client } from '../types';
 import { api } from '../api';
+import { CustomSelect } from '../components/CustomSelect';
 import { formatCurrency, formatDate } from '../utils/format';
 
 interface Props {
@@ -167,45 +168,43 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Lote</label>
-                  <select
+                  <CustomSelect
+                    title="Selecionar Lote"
                     value={flockId}
-                    onChange={(e) => setFlockId(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                  >
-                    {state.flocks.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.code} ({f.currentCount} aves disp.)
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setFlockId}
+                    options={state.flocks.map((f) => ({
+                      value: f.id,
+                      label: `${f.code} (${f.currentCount} aves disp.)`,
+                    }))}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Tipo de Cliente</label>
-                  <select
+                  <CustomSelect
+                    title="Tipo de Cliente"
                     value={clientMode}
-                    onChange={(e) => setClientMode(e.target.value as 'existing' | 'new')}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                  >
-                    <option value="existing">Cliente Existente</option>
-                    <option value="new">Novo Cliente (Registo Rápido)</option>
-                  </select>
+                    onChange={(v) => setClientMode(v as 'existing' | 'new')}
+                    options={[
+                      { value: 'existing', label: 'Cliente Existente' },
+                      { value: 'new', label: 'Novo Cliente (Registo Rápido)' },
+                    ]}
+                  />
                 </div>
 
                 {clientMode === 'existing' ? (
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-stone-600 mb-1">Cliente</label>
-                    <select
+                    <CustomSelect
+                      title="Selecionar Cliente"
                       value={clientId}
-                      onChange={(e) => setClientId(e.target.value)}
-                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                    >
-                      {state.clients.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.type === 'fixo' ? 'Fixo' : 'Novo'})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setClientId}
+                      placeholder="Nenhum cliente registado"
+                      options={state.clients.map((c) => ({
+                        value: c.id,
+                        label: `${c.name} (${c.type === 'fixo' ? 'Fixo' : 'Novo'})`,
+                      }))}
+                    />
                   </div>
                 ) : (
                   <>
@@ -237,14 +236,15 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
 
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Produto</label>
-                  <select
+                  <CustomSelect
+                    title="Produto"
                     value={saleType}
-                    onChange={(e) => setSaleType(e.target.value as 'ave_viva' | 'ave_abatida')}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                  >
-                    <option value="ave_abatida">Ave Abatida (Limpa)</option>
-                    <option value="ave_viva">Ave Viva</option>
-                  </select>
+                    onChange={(v) => setSaleType(v as 'ave_viva' | 'ave_abatida')}
+                    options={[
+                      { value: 'ave_abatida', label: 'Ave Abatida (Limpa)' },
+                      { value: 'ave_viva', label: 'Ave Viva' },
+                    ]}
+                  />
                 </div>
 
                 <div>
@@ -273,14 +273,15 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
 
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Base de Preço</label>
-                  <select
+                  <CustomSelect
+                    title="Base de Preço"
                     value={priceBasis}
-                    onChange={(e) => setPriceBasis(e.target.value as 'por_ave' | 'por_kg')}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                  >
-                    <option value="por_kg">Por Kg</option>
-                    <option value="por_ave">Por Ave</option>
-                  </select>
+                    onChange={(v) => setPriceBasis(v as 'por_ave' | 'por_kg')}
+                    options={[
+                      { value: 'por_kg', label: 'Por Kg' },
+                      { value: 'por_ave', label: 'Por Ave' },
+                    ]}
+                  />
                 </div>
 
                 <div>
@@ -315,16 +316,17 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
 
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Pagamento</label>
-                  <select
+                  <CustomSelect
+                    title="Método de Pagamento"
                     value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                  >
-                    <option value="Dinheiro">Dinheiro</option>
-                    <option value="M-Pesa">M-Pesa / Mobile</option>
-                    <option value="Transferência">Transferência Bancária</option>
-                    <option value="Crédito / Fiado">Crédito (A Prazo)</option>
-                  </select>
+                    onChange={setPaymentMethod}
+                    options={[
+                      { value: 'Dinheiro', label: 'Dinheiro' },
+                      { value: 'M-Pesa', label: 'M-Pesa / Mobile' },
+                      { value: 'Transferência', label: 'Transferência Bancária' },
+                      { value: 'Crédito / Fiado', label: 'Crédito (A Prazo)' },
+                    ]}
+                  />
                 </div>
 
                 <div>
@@ -452,14 +454,15 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
               </div>
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1">Categoria</label>
-                <select
+                <CustomSelect
+                  title="Categoria do Cliente"
                   value={cType}
-                  onChange={(e) => setCType(e.target.value as 'fixo' | 'novo')}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                >
-                  <option value="fixo">Cliente Fixo (Recorrente)</option>
-                  <option value="novo">Cliente Novo</option>
-                </select>
+                  onChange={(v) => setCType(v as 'fixo' | 'novo')}
+                  options={[
+                    { value: 'fixo', label: 'Cliente Fixo (Recorrente)' },
+                    { value: 'novo', label: 'Cliente Novo' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1">Telefone</label>

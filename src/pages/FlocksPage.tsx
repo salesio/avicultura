@@ -7,6 +7,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { ChickenIcon } from '../components/ChickenIcon';
+import { CustomSelect } from '../components/CustomSelect';
 import type { AppState, Flock } from '../types';
 import { api } from '../api';
 import {
@@ -162,17 +163,15 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
         >
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">Capoeira</label>
-            <select
+            <CustomSelect
+              title="Selecionar Capoeira"
               value={coopId}
-              onChange={(e) => setCoopId(e.target.value)}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-            >
-              {state.coops.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.status})
-                </option>
-              ))}
-            </select>
+              onChange={setCoopId}
+              options={state.coops.map((c) => ({
+                value: c.id,
+                label: `${c.name} (${c.status})`,
+              }))}
+            />
           </div>
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">Linhagem</label>
@@ -449,14 +448,15 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Tipo Ração</label>
-                  <select
+                  <CustomSelect
+                    title="Tipo de Ração"
                     value={feedType}
-                    onChange={(e) => setFeedType(e.target.value as 'A1' | 'A2')}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                  >
-                    <option value="A1">Ração A1 (Inicial)</option>
-                    <option value="A2">Ração A2 (Cresc.)</option>
-                  </select>
+                    onChange={(v) => setFeedType(v as 'A1' | 'A2')}
+                    options={[
+                      { value: 'A1', label: 'Ração A1 (Inicial)' },
+                      { value: 'A2', label: 'Ração A2 (Cresc.)' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">
@@ -559,14 +559,15 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
               onSubmit={handleAddHealth}
               className="pt-3 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-5 gap-2"
             >
-              <select
+              <CustomSelect
+                title="Tipo Sanitário"
                 value={healthType}
-                onChange={(e) => setHealthType(e.target.value as 'vacina' | 'vitamina')}
-                className="px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-              >
-                <option value="vacina">Vacina</option>
-                <option value="vitamina">Vitamina</option>
-              </select>
+                onChange={(v) => setHealthType(v as 'vacina' | 'vitamina')}
+                options={[
+                  { value: 'vacina', label: 'Vacina' },
+                  { value: 'vitamina', label: 'Vitamina' },
+                ]}
+              />
               <input
                 type="text"
                 required

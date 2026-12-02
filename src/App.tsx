@@ -29,6 +29,7 @@ import {
   subscribeToFarm,
 } from './utils/firestoreSync';
 import { ChickenIcon } from './components/ChickenIcon';
+import { CustomSelect } from './components/CustomSelect';
 import { DashboardPage } from './pages/DashboardPage';
 import { CoopsPage } from './pages/CoopsPage';
 import { FlocksPage } from './pages/FlocksPage';
@@ -523,17 +524,18 @@ export function App() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1">Moeda</label>
-                <select
+                <CustomSelect
+                  title="Moeda da Granja"
                   value={state.settings.currency}
-                  onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white"
-                >
-                  <option value="MT">MT (Metical)</option>
-                  <option value="Kz">Kz (Kwanza)</option>
-                  <option value="€">€ (Euro)</option>
-                  <option value="R$">R$ (Real)</option>
-                  <option value="$">$ (Dólar)</option>
-                </select>
+                  onChange={(v) => handleCurrencyChange(v as CurrencyCode)}
+                  options={[
+                    { value: 'MT', label: 'MT (Metical)' },
+                    { value: 'Kz', label: 'Kz (Kwanza)' },
+                    { value: '€', label: '€ (Euro)' },
+                    { value: 'R$', label: 'R$ (Real)' },
+                    { value: '$', label: '$ (Dólar)' },
+                  ]}
+                />
               </div>
               <div className="pt-3 border-t border-stone-100 flex flex-col gap-2">
                 <button

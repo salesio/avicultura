@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, Printer } from 'lucide-react';
 import type { AppState } from '../types';
+import { CustomSelect } from '../components/CustomSelect';
 import { computeFlockMetrics, formatCurrency, formatDate } from '../utils/format';
 
 interface Props {
@@ -91,18 +92,20 @@ export function ReportsPage({ state }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 no-print">
-          <select
-            value={selectedFlockId}
-            onChange={(e) => setSelectedFlockId(e.target.value)}
-            className="px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-          >
-            <option value="todos">Todos os Lotes (Geral)</option>
-            {state.flocks.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.code} ({f.lineage})
-              </option>
-            ))}
-          </select>
+          <div className="min-w-[200px]">
+            <CustomSelect
+              title="Filtrar por Lote"
+              value={selectedFlockId}
+              onChange={setSelectedFlockId}
+              options={[
+                { value: 'todos', label: 'Todos os Lotes (Geral)' },
+                ...state.flocks.map((f) => ({
+                  value: f.id,
+                  label: `${f.code} (${f.lineage})`,
+                })),
+              ]}
+            />
+          </div>
 
           <button
             onClick={handleExportCsv}

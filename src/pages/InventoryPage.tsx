@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Package, Plus, ShoppingCart } from 'lucide-react';
 import type { AppState, InventoryCategory } from '../types';
 import { api } from '../api';
+import { CustomSelect } from '../components/CustomSelect';
 import { formatCurrency, formatDate } from '../utils/format';
 
 interface Props {
@@ -120,17 +121,15 @@ export function InventoryPage({ state, onRefresh }: Props) {
                 <label className="block text-xs font-medium text-stone-600 mb-1">
                   Item em Stock
                 </label>
-                <select
+                <CustomSelect
+                  title="Item em Stock"
                   value={inventoryId}
-                  onChange={(e) => handleSelectExistingItem(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                >
-                  {state.inventory.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name} (Atual: {i.quantity} {i.unit})
-                    </option>
-                  ))}
-                </select>
+                  onChange={handleSelectExistingItem}
+                  options={state.inventory.map((i) => ({
+                    value: i.id,
+                    label: `${i.name} (Atual: ${i.quantity} ${i.unit})`,
+                  }))}
+                />
               </div>
             ) : (
               <>
@@ -147,17 +146,15 @@ export function InventoryPage({ state, onRefresh }: Props) {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Categoria</label>
-                  <select
+                  <CustomSelect
+                    title="Categoria"
                     value={category}
-                    onChange={(e) => setCategory(e.target.value as InventoryCategory)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                  >
-                    {Object.entries(CAT_NAMES).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setCategory(v as InventoryCategory)}
+                    options={Object.entries(CAT_NAMES).map(([k, v]) => ({
+                      value: k,
+                      label: v,
+                    }))}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Unidade</label>
@@ -215,18 +212,15 @@ export function InventoryPage({ state, onRefresh }: Props) {
               <label className="block text-xs font-medium text-stone-600 mb-1">
                 Associar ao Lote (opcional)
               </label>
-              <select
+              <CustomSelect
+                title="Associar ao Lote"
                 value={flockId}
-                onChange={(e) => setFlockId(e.target.value)}
-                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-              >
-                <option value="">Stock Geral</option>
-                {state.flocks.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.code}
-                  </option>
-                ))}
-              </select>
+                onChange={setFlockId}
+                options={[
+                  { value: '', label: 'Stock Geral' },
+                  ...state.flocks.map((f) => ({ value: f.id, label: f.code })),
+                ]}
+              />
             </div>
 
             <div>

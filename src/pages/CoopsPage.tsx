@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { AppState, Coop, TodoCategory } from '../types';
 import { api } from '../api';
+import { CustomSelect } from '../components/CustomSelect';
 import { formatDate } from '../utils/format';
 
 interface Props {
@@ -214,17 +215,16 @@ export function CoopsPage({ state, onRefresh }: Props) {
               <label className="block text-xs font-medium text-stone-600 mb-1.5">
                 Estado da Capoeira
               </label>
-              <select
+              <CustomSelect
+                title="Estado da Capoeira"
                 value={coop.status}
-                onChange={(e) =>
-                  handleUpdateCoopDetails({ status: e.target.value as Coop['status'] })
-                }
-                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-              >
-                <option value="livre">Livre (Disponível)</option>
-                <option value="preparacao">Em Preparação (Limpeza / Fumigação)</option>
-                <option value="ocupada">Ocupada (Com Lote Ativo)</option>
-              </select>
+                onChange={(v) => handleUpdateCoopDetails({ status: v as Coop['status'] })}
+                options={[
+                  { value: 'livre', label: 'Livre (Disponível)' },
+                  { value: 'preparacao', label: 'Em Preparação (Limpeza / Fumigação)' },
+                  { value: 'ocupada', label: 'Ocupada (Com Lote Ativo)' },
+                ]}
+              />
             </div>
 
             <div>
@@ -365,18 +365,18 @@ export function CoopsPage({ state, onRefresh }: Props) {
                 <label className="block text-xs font-medium text-stone-600 mb-1">
                   Selecionar tarefa da lista (ou criar nova)
                 </label>
-                <select
+                <CustomSelect
+                  title="Selecionar Tarefa"
                   value={selectedPreset}
-                  onChange={(e) => handlePresetChange(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                >
-                  {PRESET_TASKS.map((p) => (
-                    <option key={p.title} value={p.title}>
-                      {p.title}
-                    </option>
-                  ))}
-                  <option value="__custom__">+ Outra tarefa personalizada (não listada)...</option>
-                </select>
+                  onChange={handlePresetChange}
+                  options={[
+                    ...PRESET_TASKS.map((p) => ({ value: p.title, label: p.title })),
+                    {
+                      value: '__custom__',
+                      label: '+ Outra tarefa personalizada (não listada)...',
+                    },
+                  ]}
+                />
               </div>
 
               {selectedPreset === '__custom__' && (
@@ -391,17 +391,20 @@ export function CoopsPage({ state, onRefresh }: Props) {
               )}
 
               <div className="flex flex-wrap gap-2">
-                <select
-                  value={newTodoCat}
-                  onChange={(e) => setNewTodoCat(e.target.value as TodoCategory)}
-                  className="flex-1 min-w-[130px] px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-                >
-                  <option value="limpeza">Limpeza</option>
-                  <option value="fumigacao">Fumigação</option>
-                  <option value="cama">Cama</option>
-                  <option value="equipamento">Equipamento</option>
-                  <option value="sanitario">Vazio Sanitário</option>
-                </select>
+                <div className="flex-1 min-w-[140px]">
+                  <CustomSelect
+                    title="Categoria da Tarefa"
+                    value={newTodoCat}
+                    onChange={(v) => setNewTodoCat(v as TodoCategory)}
+                    options={[
+                      { value: 'limpeza', label: 'Limpeza' },
+                      { value: 'fumigacao', label: 'Fumigação' },
+                      { value: 'cama', label: 'Cama' },
+                      { value: 'equipamento', label: 'Equipamento' },
+                      { value: 'sanitario', label: 'Vazio Sanitário' },
+                    ]}
+                  />
+                </div>
                 <input
                   type="date"
                   value={newTodoDate}
