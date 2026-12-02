@@ -10,11 +10,14 @@ interface Props {
 }
 
 const CAT_NAMES: Record<InventoryCategory, string> = {
-  racao_a1: 'Ração A1 (Inicial)',
-  racao_a2: 'Ração A2 (Crescimento)',
+  racao_a1: 'Ração A1 (Saco 50kg)',
+  racao_a2: 'Ração A2 (Saco 50kg)',
   vacina: 'Vacinas',
   vitamina: 'Vitaminas',
   cama: 'Cama (Serradura / Casca)',
+  carvao: 'Carvão (Dias s/ Energia)',
+  energia: 'Energia (Credelec)',
+  mao_de_obra: 'Mão de Obra / Ajudante',
   pintos: 'Pintos',
   outro: 'Outros Insumos',
 };
@@ -26,11 +29,25 @@ export function InventoryPage({ state, onRefresh }: Props) {
   const [itemName, setItemName] = useState('');
   const [category, setCategory] = useState<InventoryCategory>('racao_a1');
   const [unit, setUnit] = useState('kg');
-  const [quantity, setQuantity] = useState('100');
-  const [unitCost, setUnitCost] = useState('42');
+  const [quantity, setQuantity] = useState('2');
+  const [unitCost, setUnitCost] = useState('2100');
   const [supplier, setSupplier] = useState('');
   const [flockId, setFlockId] = useState('');
   const [notes, setNotes] = useState('');
+
+  const handleSelectExistingItem = (id: string) => {
+    setInventoryId(id);
+    const item = state.inventory.find((i) => i.id === id);
+    if (!item) return;
+    setUnitCost(String(item.unitCost));
+    setSupplier(item.supplier || '');
+    if (item.category === 'racao_a1') setQuantity('2');
+    else if (item.category === 'racao_a2') setQuantity('3');
+    else if (item.category === 'cama') setQuantity('5');
+    else if (item.category === 'vacina' || item.category === 'vitamina') setQuantity('2');
+    else if (item.category === 'energia' || item.category === 'mao_de_obra') setQuantity('1');
+    else setQuantity('2');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,7 +122,7 @@ export function InventoryPage({ state, onRefresh }: Props) {
                 </label>
                 <select
                   value={inventoryId}
-                  onChange={(e) => setInventoryId(e.target.value)}
+                  onChange={(e) => handleSelectExistingItem(e.target.value)}
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
                 >
                   {state.inventory.map((i) => (
@@ -267,7 +284,11 @@ export function InventoryPage({ state, onRefresh }: Props) {
               </div>
               <div className="flex items-baseline justify-between pt-1">
                 <span className="text-2xl font-bold text-stone-900">
-                  {item.quantity} <span className="text-sm font-normal text-stone-500">{item.unit}</span>
+                  {item.quantity}{' '}
+                  <span className="text-sm font-normal text-stone-500">
+                    {item.unit}
+                    {item.unit.includes('50kg') ? ` (${Math.round(item.quantity * 50)} kg)` : ''}
+                  </span>
                 </span>
                 <span className="text-xs text-stone-500">
                   Mín: {item.minStock} {item.unit}

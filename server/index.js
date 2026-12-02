@@ -247,7 +247,8 @@ app.post('/api/growth-logs', (req, res) => {
     const cat = feedType === 'A1' ? 'racao_a1' : 'racao_a2';
     const invItem = db.inventory.find((i) => i.category === cat);
     if (invItem) {
-      invItem.quantity = Math.max(0, Number((invItem.quantity - feedKg).toFixed(2)));
+      const deductQty = invItem.unit.includes('50kg') ? feedKg / 50 : feedKg;
+      invItem.quantity = Math.max(0, Number((invItem.quantity - deductQty).toFixed(2)));
       invItem.updatedAt = date;
     }
   }

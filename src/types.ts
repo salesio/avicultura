@@ -78,6 +78,9 @@ export type InventoryCategory =
   | 'vacina'
   | 'vitamina'
   | 'cama'
+  | 'carvao'
+  | 'energia'
+  | 'mao_de_obra'
   | 'pintos'
   | 'outro';
 
