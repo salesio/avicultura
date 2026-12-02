@@ -3,6 +3,10 @@ import { localMutations, readLocalState } from './utils/localStore';
 
 let useLocalOnly = typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
 
+export function setFirebaseSyncActive(active: boolean) {
+  if (active) useLocalOnly = true;
+}
+
 async function req<T>(url: string, options: RequestInit | undefined, fallback: () => T): Promise<T> {
   if (useLocalOnly) {
     return fallback();

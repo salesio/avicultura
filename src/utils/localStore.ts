@@ -155,8 +155,17 @@ export function readLocalState(): AppState {
   return JSON.parse(raw) as AppState;
 }
 
-export function writeLocalState(state: AppState): AppState {
+let onWriteHook: ((state: AppState) => void) | null = null;
+
+export function registerStateWriteHook(hook: ((state: AppState) => void) | null): void {
+  onWriteHook = hook;
+}
+
+export function writeLocalState(state: AppState, notifyHook = true): AppState {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (notifyHook && onWriteHook) {
+    onWriteHook(state);
+  }
   return state;
 }
 

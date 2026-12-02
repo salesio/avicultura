@@ -2,15 +2,33 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   ClipboardList,
+  Cloud,
+  CloudOff,
   LayoutDashboard,
+  LogOut,
   Package,
   Settings as SettingsIcon,
   ShoppingBag,
   X,
 } from 'lucide-react';
-import { ChickenIcon } from './components/ChickenIcon';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import type { AppState, CurrencyCode } from './types';
-import { api } from './api';
+import { api, setFirebaseSyncActive } from './api';
+import { auth, googleProvider } from './firebase';
+import { registerStateWriteHook } from './utils/localStore';
+import {
+  getSharedFarmId,
+  pushStateToFirestore,
+  setSharedFarmId,
+  subscribeToFarm,
+} from './utils/firestoreSync';
+import { ChickenIcon } from './components/ChickenIcon';
 import { DashboardPage } from './pages/DashboardPage';
 import { CoopsPage } from './pages/CoopsPage';
 import { FlocksPage } from './pages/FlocksPage';
@@ -33,6 +51,37 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
 
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [offlineGuest, setOfflineGuest] = useState(
+    () => localStorage.getItem('avigestao_offline_guest') === '1'
+  );
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [sharedFarmInput, setSharedFarmInput] = useState('');
+
+  useEffect(() => {
+    const onUp = () => setIsOnline(true);
+    const onDown = () => setIsOnline(false);
+    window.addEventListener('online', onUp);
+    window.addEventListener('offline', onDown);
+    return () => {
+      window.removeEventListener('online', onUp);
+      window.removeEventListener('offline', onDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsubAuth = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      setAuthReady(true);
+      if (u) {
+        setFirebaseSyncActive(true);
+        setSharedFarmInput(getSharedFarmId(u.uid));
+      }
+    });
+    return () => unsubAuth();
+  }, []);
+
   const loadState = useCallback(async () => {
     try {
       const data = await api.getState();
@@ -44,8 +93,59 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    loadState();
-  }, [loadState]);
+    if (!authReady) return;
+    if (user) {
+      const farmId = getSharedFarmId(user.uid);
+      let unsubFarm: (() => void) | undefined;
+      registerStateWriteHook((nextState) => {
+        pushStateToFirestore(farmId, nextState).catch(() => {});
+      });
+      subscribeToFarm(farmId, (remoteState) => {
+        setState(remoteState);
+        setError(null);
+      })
+        .then((unsub) => {
+          unsubFarm = unsub;
+        })
+        .catch(() => {
+          loadState();
+        });
+      return () => {
+        registerStateWriteHook(null);
+        if (unsubFarm) unsubFarm();
+      };
+    } else if (offlineGuest) {
+      registerStateWriteHook(null);
+      loadState();
+    }
+  }, [authReady, user, offlineGuest, loadState]);
+
+  const handleGoogleLogin = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      localStorage.removeItem('avigestao_offline_guest');
+      setOfflineGuest(false);
+    } catch {
+      await signInWithRedirect(auth, googleProvider);
+    }
+  };
+
+  const handleContinueOffline = () => {
+    localStorage.setItem('avigestao_offline_guest', '1');
+    setOfflineGuest(true);
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    setShowSettings(false);
+    setState(null);
+  };
+
+  const handleSaveSharedFarm = () => {
+    if (!user) return;
+    setSharedFarmId(sharedFarmInput === user.uid ? null : sharedFarmInput);
+    window.location.reload();
+  };
 
   const handleCurrencyChange = async (currency: CurrencyCode) => {
     await api.updateSettings({ currency });
@@ -62,6 +162,65 @@ export function App() {
     setShowSettings(false);
     await loadState();
   };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#005c2e] text-white text-sm font-medium">
+        A iniciar AviGestão...
+      </div>
+    );
+  }
+
+  // Login Screen when not signed in and not offline guest
+  if (!user && !offlineGuest) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-[#007a3d] to-[#005c2e] flex items-center justify-center p-5">
+        <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center space-y-5">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#fcd116] text-[#005c2e] flex items-center justify-center shadow-sm">
+            <ChickenIcon className="w-9 h-9" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-extrabold text-[#005c2e]">AviGestão</h1>
+            <p className="text-xs text-stone-500 mt-1">
+              Gestão completa de avicultura de corte • Sincronizado na nuvem com Firebase
+            </p>
+          </div>
+
+          <button
+            onClick={handleGoogleLogin}
+            className="w-full py-3 px-4 rounded-xl bg-[#007a3d] hover:bg-[#005c2e] text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-sm cursor-pointer transition"
+          >
+            <svg className="w-4.5 h-4.5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+              />
+            </svg>
+            Entrar com Google
+          </button>
+
+          <button
+            onClick={handleContinueOffline}
+            className="text-xs font-medium text-stone-500 hover:text-[#007a3d] underline cursor-pointer"
+          >
+            Continuar offline (guardar só neste telemóvel)
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (error) {
     return (
@@ -83,7 +242,7 @@ export function App() {
   if (!state) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f4f7f4] text-[#007a3d] text-sm font-medium">
-        A carregar AviGestão...
+        A sincronizar dados da granja...
       </div>
     );
   }
@@ -97,7 +256,18 @@ export function App() {
             <ChickenIcon className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-bold text-sm leading-tight truncate">AviGestão</h1>
+            <h1 className="font-bold text-sm leading-tight truncate flex items-center gap-1.5">
+              AviGestão
+              {user && (
+                <span title={isOnline ? 'Sincronizado Firebase' : 'Offline (cache local)'}>
+                  {isOnline ? (
+                    <Cloud className="w-3.5 h-3.5 text-[#fcd116]" />
+                  ) : (
+                    <CloudOff className="w-3.5 h-3.5 text-amber-200" />
+                  )}
+                </span>
+              )}
+            </h1>
             <p className="text-[11px] text-emerald-100 truncate">{state.settings.farmName}</p>
           </div>
         </div>
@@ -143,7 +313,17 @@ export function App() {
           })}
         </nav>
 
-        <div className="p-3 border-t border-emerald-800/60">
+        <div className="p-3 border-t border-emerald-800/60 space-y-1">
+          {user && (
+            <div className="px-3 py-1.5 text-[11px] text-emerald-200 flex items-center gap-2 truncate">
+              {isOnline ? (
+                <Cloud className="w-3.5 h-3.5 text-[#fcd116] shrink-0" />
+              ) : (
+                <CloudOff className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+              )}
+              <span className="truncate">{user.email}</span>
+            </div>
+          )}
           <button
             onClick={() => setShowSettings(true)}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-emerald-100 hover:bg-[#007a3d] cursor-pointer"
@@ -198,7 +378,7 @@ export function App() {
       {/* Settings Modal (Mobile & Desktop) */}
       {showSettings && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-xl">
+          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="font-bold text-stone-900 flex items-center gap-2">
                 <SettingsIcon className="w-4 h-4 text-[#007a3d]" /> Configurações da Granja
@@ -212,6 +392,51 @@ export function App() {
             </div>
 
             <div className="space-y-3 text-sm">
+              {user ? (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#005c2e] truncate">
+                        {user.displayName || 'Conta Google'}
+                      </div>
+                      <div className="text-[11px] text-stone-600 truncate">{user.email}</div>
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" /> Sair
+                    </button>
+                  </div>
+                  <div className="pt-2 border-t border-emerald-200/70">
+                    <label className="block text-[11px] font-medium text-[#005c2e] mb-1">
+                      ID da Granja (partilhe com a ajudante para sincronizar)
+                    </label>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={sharedFarmInput}
+                        onChange={(e) => setSharedFarmInput(e.target.value)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-mono"
+                      />
+                      <button
+                        onClick={handleSaveSharedFarm}
+                        className="px-3 py-1.5 rounded-lg bg-[#007a3d] text-white text-xs font-medium cursor-pointer"
+                      >
+                        Ligar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={handleGoogleLogin}
+                  className="w-full py-2 rounded-lg bg-[#007a3d] text-white text-xs font-semibold hover:bg-[#005c2e] cursor-pointer"
+                >
+                  Entrar com Google para sincronizar na nuvem
+                </button>
+              )}
+
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1">
                   Nome da Granja
