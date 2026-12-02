@@ -162,9 +162,19 @@ export function readDb() {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   if (!fs.existsSync(DB_PATH)) {
-    const seed = createSeedData();
-    fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
-    return seed;
+    const empty = {
+      settings: { farmName: 'Minha Granja', ownerName: 'Avicultor', currency: 'MT' },
+      coops: [],
+      flocks: [],
+      growthLogs: [],
+      healthEvents: [],
+      inventory: [],
+      purchases: [],
+      clients: [],
+      sales: [],
+    };
+    fs.writeFileSync(DB_PATH, JSON.stringify(empty, null, 2), 'utf-8');
+    return empty;
   }
   const raw = fs.readFileSync(DB_PATH, 'utf-8');
   return JSON.parse(raw);

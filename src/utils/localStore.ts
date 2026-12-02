@@ -1,6 +1,6 @@
 import type { AppState, Coop, Flock, GrowthLog, HealthEvent, InventoryItem, Purchase, Client, Sale } from '../types';
 
-const STORAGE_KEY = 'avigestao_state_v2';
+const STORAGE_KEY = 'avigestao_state_v3';
 
 function daysAgo(n: number): string {
   const d = new Date();
@@ -145,12 +145,26 @@ export function createSeedState(): AppState {
   };
 }
 
+export function createEmptyState(): AppState {
+  return {
+    settings: { farmName: 'Minha Granja', ownerName: 'Avicultor', currency: 'MT' },
+    coops: [],
+    flocks: [],
+    growthLogs: [],
+    healthEvents: [],
+    inventory: [],
+    purchases: [],
+    clients: [],
+    sales: [],
+  };
+}
+
 export function readLocalState(): AppState {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) {
-    const seed = createSeedState();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-    return seed;
+    const empty = createEmptyState();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(empty));
+    return empty;
   }
   return JSON.parse(raw) as AppState;
 }

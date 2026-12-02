@@ -537,12 +537,6 @@ export function App() {
               </div>
               <div className="pt-3 border-t border-stone-100 flex flex-col gap-2">
                 <button
-                  onClick={() => handleReset(true)}
-                  className="w-full py-2 rounded-lg bg-[#007a3d] text-white font-medium hover:bg-[#005c2e] cursor-pointer"
-                >
-                  Repor Dados Exemplo
-                </button>
-                <button
                   onClick={() => handleReset(false)}
                   className="w-full py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-medium hover:bg-rose-100 cursor-pointer"
                 >

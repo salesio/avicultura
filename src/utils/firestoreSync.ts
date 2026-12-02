@@ -1,7 +1,7 @@
 import { doc, getDoc, onSnapshot, setDoc, type Unsubscribe } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { AppState } from '../types';
-import { createSeedState, readLocalState, writeLocalState } from './localStore';
+import { createEmptyState, writeLocalState } from './localStore';
 
 const FARM_OVERRIDE_KEY = 'avigestao_shared_farm_id';
 
@@ -29,10 +29,7 @@ export async function subscribeToFarm(
   const ref = doc(db, 'farms', farmId);
   const snap = await getDoc(ref);
   if (!snap.exists()) {
-    const initial = localStorage.getItem('avigestao_state_v2')
-      ? readLocalState()
-      : createSeedState();
-    await setDoc(ref, initial);
+    await setDoc(ref, createEmptyState());
   }
 
   return onSnapshot(ref, (snapshot) => {
