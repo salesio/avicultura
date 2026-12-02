@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Cloud,
   CloudOff,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Package,
@@ -12,23 +13,19 @@ import {
   X,
 } from 'lucide-react';
 import {
-  createUserWithEmailAndPassword,
-  getRedirectResult,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
   signOut,
+  updatePassword,
   type User,
 } from 'firebase/auth';
 import type { AppState, CurrencyCode } from './types';
 import { api, setFirebaseSyncActive } from './api';
-import { auth, googleProvider } from './firebase';
+import { auth } from './firebase';
 import { readLocalState, registerStateWriteHook } from './utils/localStore';
 import {
   getSharedFarmId,
   pushStateToFirestore,
-  setSharedFarmId,
   subscribeToFarm,
 } from './utils/firestoreSync';
 import { ChickenIcon } from './components/ChickenIcon';
@@ -60,12 +57,14 @@ export function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
-  const [offlineGuest, setOfflineGuest] = useState(
-    () => localStorage.getItem('avigestao_offline_guest') === '1'
-  );
+
+  // Change password state inside Settings
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwStatus, setPwStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [pwLoading, setPwLoading] = useState(false);
+
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
-  const [sharedFarmInput, setSharedFarmInput] = useState('');
 
   useEffect(() => {
     const onUp = () => setIsOnline(true);
@@ -79,26 +78,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    getRedirectResult(auth)
-      .then((res) => {
-        if (res?.user) {
-          setUser(res.user);
-          setFirebaseSyncActive(true);
-          localStorage.removeItem('avigestao_offline_guest');
-          setOfflineGuest(false);
-        }
-      })
-      .catch((err) => {
-        const msg = err instanceof Error ? err.message : 'Falha na autenticação Google';
-        setAuthError(msg);
-      });
-
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
       if (u) {
         setFirebaseSyncActive(true);
-        setSharedFarmInput(getSharedFarmId(u.uid));
       }
     });
     return () => unsubAuth();
@@ -115,115 +99,98 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!authReady) return;
-    if (user) {
-      // Show cached local data immediately so UI never blocks on slow mobile network
-      setState((prev) => prev || readLocalState());
-      const farmId = getSharedFarmId(user.uid);
-      let unsubFarm: (() => void) | undefined;
-      registerStateWriteHook((nextState) => {
-        pushStateToFirestore(farmId, nextState).catch(() => {});
-      });
-      subscribeToFarm(farmId, (remoteState) => {
-        setState(remoteState);
-        setError(null);
+    if (!authReady || !user) return;
+    setState((prev) => prev || readLocalState());
+    const farmId = getSharedFarmId(user.uid);
+    let unsubFarm: (() => void) | undefined;
+    registerStateWriteHook((nextState) => {
+      pushStateToFirestore(farmId, nextState).catch(() => {});
+    });
+    subscribeToFarm(farmId, (remoteState) => {
+      setState(remoteState);
+      setError(null);
+    })
+      .then((unsub) => {
+        unsubFarm = unsub;
       })
-        .then((unsub) => {
-          unsubFarm = unsub;
-        })
-        .catch(() => {
-          loadState();
-        });
-      return () => {
-        registerStateWriteHook(null);
-        if (unsubFarm) unsubFarm();
-      };
-    } else if (offlineGuest) {
+      .catch(() => {
+        loadState();
+      });
+    return () => {
       registerStateWriteHook(null);
-      loadState();
-    }
-  }, [authReady, user, offlineGuest, loadState]);
+      if (unsubFarm) unsubFarm();
+    };
+  }, [authReady, user, loadState]);
 
-  const handleGoogleLogin = async () => {
-    setAuthError(null);
-    setAuthLoading(true);
-    try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      if (cred.user) {
-        setUser(cred.user);
-        setFirebaseSyncActive(true);
-        localStorage.removeItem('avigestao_offline_guest');
-        setOfflineGuest(false);
-      }
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code || '';
-      if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/operation-not-supported-in-this-environment'
-      ) {
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redirErr) {
-          setAuthError(
-            redirErr instanceof Error ? redirErr.message : 'Erro ao redirecionar para Google'
-          );
-        }
-      } else if (code !== 'auth/popup-closed-by-user') {
-        setAuthError(
-          err instanceof Error ? err.message : `Erro ao entrar (${code || 'desconhecido'})`
-        );
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleEmailAuth = async (e: React.FormEvent) => {
+  const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
     setAuthLoading(true);
     try {
-      const cred = isRegisterMode
-        ? await createUserWithEmailAndPassword(auth, emailInput.trim(), passwordInput)
-        : await signInWithEmailAndPassword(auth, emailInput.trim(), passwordInput);
+      const cred = await signInWithEmailAndPassword(auth, emailInput.trim(), passwordInput);
       if (cred.user) {
         setUser(cred.user);
         setFirebaseSyncActive(true);
-        localStorage.removeItem('avigestao_offline_guest');
-        setOfflineGuest(false);
       }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+      if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/user-not-found'
+      ) {
         setAuthError('Email ou palavra-passe incorretos.');
-      } else if (code === 'auth/email-already-in-use') {
-        setAuthError('Este email já tem conta. Clique em "Já tenho conta".');
-      } else if (code === 'auth/weak-password') {
-        setAuthError('A palavra-passe deve ter pelo menos 6 caracteres.');
+      } else if (code === 'auth/too-many-requests') {
+        setAuthError('Muitas tentativas seguidas. Aguarde alguns instantes.');
       } else {
-        setAuthError(err instanceof Error ? err.message : 'Erro ao autenticar');
+        setAuthError(err instanceof Error ? err.message : 'Erro ao entrar');
       }
     } finally {
       setAuthLoading(false);
     }
   };
 
-  const handleContinueOffline = () => {
-    localStorage.setItem('avigestao_offline_guest', '1');
-    setOfflineGuest(true);
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwStatus(null);
+    if (!user) return;
+    if (newPassword.length < 6) {
+      setPwStatus({ ok: false, msg: 'A nova palavra-passe deve ter pelo menos 6 caracteres.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwStatus({ ok: false, msg: 'As palavras-passe não coincidem.' });
+      return;
+    }
+    setPwLoading(true);
+    try {
+      await updatePassword(user, newPassword);
+      setNewPassword('');
+      setConfirmPassword('');
+      setPwStatus({ ok: true, msg: 'Palavra-passe atualizada com sucesso!' });
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/requires-recent-login') {
+        setPwStatus({
+          ok: false,
+          msg: 'Por segurança, saia e volte a entrar antes de trocar a palavra-passe.',
+        });
+      } else {
+        setPwStatus({
+          ok: false,
+          msg: err instanceof Error ? err.message : 'Erro ao atualizar palavra-passe.',
+        });
+      }
+    } finally {
+      setPwLoading(false);
+    }
   };
 
   const handleLogout = async () => {
     await signOut(auth);
     setShowSettings(false);
     setState(null);
-  };
-
-  const handleSaveSharedFarm = () => {
-    if (!user) return;
-    setSharedFarmId(sharedFarmInput === user.uid ? null : sharedFarmInput);
-    window.location.reload();
+    setPasswordInput('');
   };
 
   const handleCurrencyChange = async (currency: CurrencyCode) => {
@@ -250,8 +217,8 @@ export function App() {
     );
   }
 
-  // Login Screen when not signed in and not offline guest
-  if (!user && !offlineGuest) {
+  // Exclusive Email & Password Login Screen
+  if (!user) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-[#007a3d] to-[#005c2e] flex items-center justify-center p-5">
         <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center space-y-5">
@@ -261,7 +228,7 @@ export function App() {
           <div>
             <h1 className="text-2xl font-extrabold text-[#005c2e]">AviGestão</h1>
             <p className="text-xs text-stone-500 mt-1">
-              Gestão completa de avicultura de corte • Sincronizado na nuvem com Firebase
+              Acesso exclusivo da gestão • Granja sincronizada na nuvem
             </p>
           </div>
 
@@ -271,81 +238,41 @@ export function App() {
             </div>
           )}
 
-          <button
-            onClick={handleGoogleLogin}
-            disabled={authLoading}
-            className="w-full py-3 px-4 rounded-xl bg-[#007a3d] hover:bg-[#005c2e] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-sm cursor-pointer transition"
-          >
-            <svg className="w-4.5 h-4.5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+          <form onSubmit={handleEmailLogin} className="space-y-3 text-left">
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Email</label>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="salesio.digital@gmail.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-[#007a3d]"
               />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">
+                Palavra-passe
+              </label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-[#007a3d]"
               />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-              />
-            </svg>
-            {authLoading ? 'A autenticar...' : 'Entrar com Google'}
-          </button>
-
-          <div className="relative flex items-center py-1">
-            <div className="flex-grow border-t border-stone-200" />
-            <span className="shrink mx-3 text-[11px] text-stone-400">ou com email</span>
-            <div className="flex-grow border-t border-stone-200" />
-          </div>
-
-          <form onSubmit={handleEmailAuth} className="space-y-2.5 text-left">
-            <input
-              type="email"
-              required
-              value={emailInput}
-              onChange={(e) => setEmailInput(e.target.value)}
-              placeholder="Seu email"
-              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
-            />
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-              placeholder="Palavra-passe (mín. 6)"
-              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
-            />
+            </div>
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full py-2.5 rounded-xl bg-[#fcd116] hover:bg-[#eab308] text-[#004d25] font-bold text-sm cursor-pointer transition"
+              className="w-full py-3 rounded-xl bg-[#007a3d] hover:bg-[#005c2e] disabled:opacity-60 text-white font-bold text-sm cursor-pointer transition shadow-sm"
             >
-              {isRegisterMode ? 'Criar Conta & Entrar' : 'Entrar com Email'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsRegisterMode(!isRegisterMode);
-                setAuthError(null);
-              }}
-              className="w-full text-center text-xs text-[#007a3d] font-medium hover:underline cursor-pointer"
-            >
-              {isRegisterMode ? 'Já tenho conta (Entrar)' : 'Não tem conta? Criar conta rápida'}
+              {authLoading ? 'A entrar...' : 'Entrar'}
             </button>
           </form>
-
-          <button
-            onClick={handleContinueOffline}
-            className="text-xs font-medium text-stone-500 hover:text-[#007a3d] underline cursor-pointer"
-          >
-            Continuar offline (guardar só neste telemóvel)
-          </button>
         </div>
       </div>
     );
@@ -387,21 +314,22 @@ export function App() {
           <div className="min-w-0">
             <h1 className="font-bold text-sm leading-tight truncate flex items-center gap-1.5">
               AviGestão
-              {user && (
-                <span title={isOnline ? 'Sincronizado Firebase' : 'Offline (cache local)'}>
-                  {isOnline ? (
-                    <Cloud className="w-3.5 h-3.5 text-[#fcd116]" />
-                  ) : (
-                    <CloudOff className="w-3.5 h-3.5 text-amber-200" />
-                  )}
-                </span>
-              )}
+              <span title={isOnline ? 'Sincronizado Firebase' : 'Offline (cache local)'}>
+                {isOnline ? (
+                  <Cloud className="w-3.5 h-3.5 text-[#fcd116]" />
+                ) : (
+                  <CloudOff className="w-3.5 h-3.5 text-amber-200" />
+                )}
+              </span>
             </h1>
             <p className="text-[11px] text-emerald-100 truncate">{state.settings.farmName}</p>
           </div>
         </div>
         <button
-          onClick={() => setShowSettings(true)}
+          onClick={() => {
+            setPwStatus(null);
+            setShowSettings(true);
+          }}
           aria-label="Configurações"
           className="p-2 rounded-lg bg-[#005c2e]/70 text-[#fcd116] hover:bg-[#005c2e] cursor-pointer"
         >
@@ -443,18 +371,19 @@ export function App() {
         </nav>
 
         <div className="p-3 border-t border-emerald-800/60 space-y-1">
-          {user && (
-            <div className="px-3 py-1.5 text-[11px] text-emerald-200 flex items-center gap-2 truncate">
-              {isOnline ? (
-                <Cloud className="w-3.5 h-3.5 text-[#fcd116] shrink-0" />
-              ) : (
-                <CloudOff className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-              )}
-              <span className="truncate">{user.email}</span>
-            </div>
-          )}
+          <div className="px-3 py-1.5 text-[11px] text-emerald-200 flex items-center gap-2 truncate">
+            {isOnline ? (
+              <Cloud className="w-3.5 h-3.5 text-[#fcd116] shrink-0" />
+            ) : (
+              <CloudOff className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+            )}
+            <span className="truncate">{user.email}</span>
+          </div>
           <button
-            onClick={() => setShowSettings(true)}
+            onClick={() => {
+              setPwStatus(null);
+              setShowSettings(true);
+            }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-emerald-100 hover:bg-[#007a3d] cursor-pointer"
           >
             <SettingsIcon className="w-4 h-4 text-[#fcd116]" /> Configurações da Granja
@@ -520,51 +449,66 @@ export function App() {
               </button>
             </div>
 
-            <div className="space-y-3 text-sm">
-              {user ? (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#005c2e] truncate">
-                        {user.displayName || 'Conta Google'}
-                      </div>
-                      <div className="text-[11px] text-stone-600 truncate">{user.email}</div>
-                    </div>
-                    <button
-                      onClick={handleLogout}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" /> Sair
-                    </button>
-                  </div>
-                  <div className="pt-2 border-t border-emerald-200/70">
-                    <label className="block text-[11px] font-medium text-[#005c2e] mb-1">
-                      ID da Granja (partilhe com a ajudante para sincronizar)
-                    </label>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={sharedFarmInput}
-                        onChange={(e) => setSharedFarmInput(e.target.value)}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-mono"
-                      />
-                      <button
-                        onClick={handleSaveSharedFarm}
-                        className="px-3 py-1.5 rounded-lg bg-[#007a3d] text-white text-xs font-medium cursor-pointer"
-                      >
-                        Ligar
-                      </button>
-                    </div>
-                  </div>
+            <div className="space-y-4 text-sm">
+              {/* Account Card */}
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#005c2e]">Conta Exclusiva Ativa</div>
+                  <div className="text-xs text-stone-700 truncate">{user.email}</div>
                 </div>
-              ) : (
                 <button
-                  onClick={handleGoogleLogin}
-                  className="w-full py-2 rounded-lg bg-[#007a3d] text-white text-xs font-semibold hover:bg-[#005c2e] cursor-pointer"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 cursor-pointer shrink-0"
                 >
-                  Entrar com Google para sincronizar na nuvem
+                  <LogOut className="w-3.5 h-3.5" /> Sair
                 </button>
-              )}
+              </div>
+
+              {/* Change Password Form */}
+              <form
+                onSubmit={handleChangePassword}
+                className="p-3 rounded-xl border border-stone-200 space-y-2.5"
+              >
+                <div className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-[#007a3d]" /> Alterar Palavra-passe
+                </div>
+                {pwStatus && (
+                  <div
+                    className={`p-2 rounded-lg text-xs ${
+                      pwStatus.ok
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                    }`}
+                  >
+                    {pwStatus.msg}
+                  </div>
+                )}
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Nova palavra-passe (mín. 6)"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirmar nova palavra-passe"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={pwLoading}
+                  className="w-full py-2 rounded-lg bg-[#fcd116] hover:bg-[#eab308] text-[#004d25] text-xs font-bold cursor-pointer"
+                >
+                  {pwLoading ? 'A guardar...' : 'Atualizar Palavra-passe'}
+                </button>
+              </form>
 
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1">
