@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
@@ -21,7 +22,7 @@ import {
 import type { AppState, CurrencyCode } from './types';
 import { api, setFirebaseSyncActive } from './api';
 import { auth, googleProvider } from './firebase';
-import { registerStateWriteHook } from './utils/localStore';
+import { readLocalState, registerStateWriteHook } from './utils/localStore';
 import {
   getSharedFarmId,
   pushStateToFirestore,
@@ -53,6 +54,8 @@ export function App() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [offlineGuest, setOfflineGuest] = useState(
     () => localStorage.getItem('avigestao_offline_guest') === '1'
   );
@@ -71,6 +74,20 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    getRedirectResult(auth)
+      .then((res) => {
+        if (res?.user) {
+          setUser(res.user);
+          setFirebaseSyncActive(true);
+          localStorage.removeItem('avigestao_offline_guest');
+          setOfflineGuest(false);
+        }
+      })
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message : 'Falha na autenticação Google';
+        setAuthError(msg);
+      });
+
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
@@ -95,6 +112,8 @@ export function App() {
   useEffect(() => {
     if (!authReady) return;
     if (user) {
+      // Show cached local data immediately so UI never blocks on slow mobile network
+      setState((prev) => prev || readLocalState());
       const farmId = getSharedFarmId(user.uid);
       let unsubFarm: (() => void) | undefined;
       registerStateWriteHook((nextState) => {
@@ -121,12 +140,37 @@ export function App() {
   }, [authReady, user, offlineGuest, loadState]);
 
   const handleGoogleLogin = async () => {
+    setAuthError(null);
+    setAuthLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
-      localStorage.removeItem('avigestao_offline_guest');
-      setOfflineGuest(false);
-    } catch {
-      await signInWithRedirect(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (cred.user) {
+        setUser(cred.user);
+        setFirebaseSyncActive(true);
+        localStorage.removeItem('avigestao_offline_guest');
+        setOfflineGuest(false);
+      }
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirErr) {
+          setAuthError(
+            redirErr instanceof Error ? redirErr.message : 'Erro ao redirecionar para Google'
+          );
+        }
+      } else if (code !== 'auth/popup-closed-by-user') {
+        setAuthError(
+          err instanceof Error ? err.message : `Erro ao entrar (${code || 'desconhecido'})`
+        );
+      }
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -186,9 +230,16 @@ export function App() {
             </p>
           </div>
 
+          {authError && (
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 text-left">
+              {authError}
+            </div>
+          )}
+
           <button
             onClick={handleGoogleLogin}
-            className="w-full py-3 px-4 rounded-xl bg-[#007a3d] hover:bg-[#005c2e] text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-sm cursor-pointer transition"
+            disabled={authLoading}
+            className="w-full py-3 px-4 rounded-xl bg-[#007a3d] hover:bg-[#005c2e] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-sm cursor-pointer transition"
           >
             <svg className="w-4.5 h-4.5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
               <path
@@ -208,7 +259,7 @@ export function App() {
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
               />
             </svg>
-            Entrar com Google
+            {authLoading ? 'A autenticar...' : 'Entrar com Google'}
           </button>
 
           <button
