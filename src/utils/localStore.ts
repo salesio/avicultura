@@ -98,6 +98,7 @@ export const localMutations = {
         title: String(body.title || ''),
         category: (body.category as Coop['checklist'][0]['category']) || 'limpeza',
         completed: false,
+        scheduledDate: (body.scheduledDate as string) || null,
         completedAt: null,
         notes: String(body.notes || ''),
       });

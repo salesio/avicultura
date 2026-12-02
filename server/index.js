@@ -67,6 +67,7 @@ app.post('/api/coops/:id/checklist', (req, res) => {
     title: req.body.title,
     category: req.body.category || 'limpeza',
     completed: false,
+    scheduledDate: req.body.scheduledDate || null,
     completedAt: null,
     notes: req.body.notes || '',
   };

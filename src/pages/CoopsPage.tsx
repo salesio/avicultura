@@ -25,14 +25,29 @@ const CATEGORY_LABELS: Record<TodoCategory, { label: string; color: string }> = 
   sanitario: { label: 'Vazio Sanitário', color: 'bg-emerald-100 text-emerald-800' },
 };
 
+const PRESET_TASKS: Array<{ title: string; category: TodoCategory }> = [
+  { title: 'Remoção total da cama anterior e resíduos', category: 'limpeza' },
+  { title: 'Lavagem com água sob pressão e detergente neutro', category: 'limpeza' },
+  { title: 'Desinfecção de paredes, cortinas, teto e piso', category: 'limpeza' },
+  { title: 'Fumigação da capoeira (vedar cortinas 24h)', category: 'fumigacao' },
+  { title: 'Cumprimento do vazio sanitário (7 a 14 dias)', category: 'sanitario' },
+  { title: 'Distribuição da cama (serradura ou casca de arroz, 8–10 cm)', category: 'cama' },
+  { title: 'Desinfecção e montagem de bebedouros e comedouros', category: 'equipamento' },
+  { title: 'Teste de aquecimento / campânulas 24h antes da entrada', category: 'equipamento' },
+  { title: 'Controlo de pragas e roedores à volta da capoeira', category: 'sanitario' },
+  { title: 'Verificação de cortinas, lâmpadas e ventilação', category: 'equipamento' },
+];
+
 export function CoopsPage({ state, onRefresh }: Props) {
   const [selectedId, setSelectedId] = useState<string>(state.coops[0]?.id || '');
   const [showNewCoop, setShowNewCoop] = useState(false);
   const [newCoopName, setNewCoopName] = useState('');
   const [newCoopCap, setNewCoopCap] = useState('500');
 
-  const [newTodoTitle, setNewTodoTitle] = useState('');
-  const [newTodoCat, setNewTodoCat] = useState<TodoCategory>('limpeza');
+  const [selectedPreset, setSelectedPreset] = useState<string>(PRESET_TASKS[0].title);
+  const [customTodoTitle, setCustomTodoTitle] = useState('');
+  const [newTodoCat, setNewTodoCat] = useState<TodoCategory>(PRESET_TASKS[0].category);
+  const [newTodoDate, setNewTodoDate] = useState(new Date().toISOString().slice(0, 10));
 
   const coop: Coop | undefined =
     state.coops.find((c) => c.id === selectedId) || state.coops[0];
@@ -56,14 +71,22 @@ export function CoopsPage({ state, onRefresh }: Props) {
     await onRefresh();
   };
 
+  const handlePresetChange = (val: string) => {
+    setSelectedPreset(val);
+    const found = PRESET_TASKS.find((p) => p.title === val);
+    if (found) setNewTodoCat(found.category);
+  };
+
   const handleAddTodo = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!coop || !newTodoTitle.trim()) return;
+    const title = selectedPreset === '__custom__' ? customTodoTitle.trim() : selectedPreset;
+    if (!coop || !title) return;
     await api.addCoopTodo(coop.id, {
-      title: newTodoTitle.trim(),
+      title,
       category: newTodoCat,
+      scheduledDate: newTodoDate || null,
     });
-    setNewTodoTitle('');
+    setCustomTodoTitle('');
     await onRefresh();
   };
 
@@ -308,10 +331,15 @@ export function CoopsPage({ state, onRefresh }: Props) {
                         >
                           {todo.title}
                         </div>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${cat.color}`}>
                             {cat.label}
                           </span>
+                          {todo.scheduledDate && !todo.completed && (
+                            <span className="text-[11px] text-stone-500">
+                              Data: {formatDate(todo.scheduledDate)}
+                            </span>
+                          )}
                           {todo.completedAt && (
                             <span className="text-[11px] text-stone-400">
                               Concluído em {formatDate(todo.completedAt)}
@@ -332,31 +360,61 @@ export function CoopsPage({ state, onRefresh }: Props) {
               })}
             </ul>
 
-            <form onSubmit={handleAddTodo} className="pt-3 border-t border-stone-100 flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={newTodoTitle}
-                onChange={(e) => setNewTodoTitle(e.target.value)}
-                placeholder="Adicionar nova tarefa à capoeira..."
-                className="flex-1 min-w-[200px] px-3 py-2 border border-stone-300 rounded-lg text-sm"
-              />
-              <select
-                value={newTodoCat}
-                onChange={(e) => setNewTodoCat(e.target.value as TodoCategory)}
-                className="px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
-              >
-                <option value="limpeza">Limpeza</option>
-                <option value="fumigacao">Fumigação</option>
-                <option value="cama">Cama</option>
-                <option value="equipamento">Equipamento</option>
-                <option value="sanitario">Vazio Sanitário</option>
-              </select>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
-              >
-                Adicionar
-              </button>
+            <form onSubmit={handleAddTodo} className="pt-3 border-t border-stone-100 space-y-2.5">
+              <div>
+                <label className="block text-xs font-medium text-stone-600 mb-1">
+                  Selecionar tarefa da lista (ou criar nova)
+                </label>
+                <select
+                  value={selectedPreset}
+                  onChange={(e) => handlePresetChange(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
+                >
+                  {PRESET_TASKS.map((p) => (
+                    <option key={p.title} value={p.title}>
+                      {p.title}
+                    </option>
+                  ))}
+                  <option value="__custom__">+ Outra tarefa personalizada (não listada)...</option>
+                </select>
+              </div>
+
+              {selectedPreset === '__custom__' && (
+                <input
+                  type="text"
+                  required
+                  value={customTodoTitle}
+                  onChange={(e) => setCustomTodoTitle(e.target.value)}
+                  placeholder="Escreva o nome da nova tarefa..."
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                />
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <select
+                  value={newTodoCat}
+                  onChange={(e) => setNewTodoCat(e.target.value as TodoCategory)}
+                  className="flex-1 min-w-[130px] px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
+                >
+                  <option value="limpeza">Limpeza</option>
+                  <option value="fumigacao">Fumigação</option>
+                  <option value="cama">Cama</option>
+                  <option value="equipamento">Equipamento</option>
+                  <option value="sanitario">Vazio Sanitário</option>
+                </select>
+                <input
+                  type="date"
+                  value={newTodoDate}
+                  onChange={(e) => setNewTodoDate(e.target.value)}
+                  className="px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
+                >
+                  Adicionar
+                </button>
+              </div>
             </form>
           </div>
         </div>

@@ -13,6 +13,7 @@ export interface CoopTodo {
   title: string;
   category: TodoCategory;
   completed: boolean;
+  scheduledDate?: string | null;
   completedAt: string | null;
   notes: string;
 }
