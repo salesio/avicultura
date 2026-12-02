@@ -56,16 +56,16 @@ export function InventoryPage({ state, onRefresh }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-stone-900">Aquisições & Stock</h2>
+          <h2 className="text-2xl font-bold text-[#005c2e]">Aquisições & Stock</h2>
           <p className="text-sm text-stone-500">
             Controlo de Ração A1, Ração A2, vacinas, vitaminas, cama (serradura / casca de arroz) e pintos.
           </p>
         </div>
         <button
           onClick={() => setShowPurchase(!showPurchase)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> Registar Aquisição
+          <Plus className="w-4 h-4 text-[#fcd116]" /> Registar Aquisição
         </button>
       </div>
 
@@ -80,7 +80,7 @@ export function InventoryPage({ state, onRefresh }: Props) {
               onClick={() => setMode('existing')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
                 mode === 'existing'
-                  ? 'bg-stone-900 text-white'
+                  ? 'bg-[#007a3d] text-white'
                   : 'bg-stone-100 text-stone-700'
               }`}
             >
@@ -90,7 +90,7 @@ export function InventoryPage({ state, onRefresh }: Props) {
               type="button"
               onClick={() => setMode('new')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                mode === 'new' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700'
+                mode === 'new' ? 'bg-[#007a3d] text-white' : 'bg-stone-100 text-stone-700'
               }`}
             >
               Novo Insumo
@@ -233,7 +233,7 @@ export function InventoryPage({ state, onRefresh }: Props) {
             </span>
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+              className="px-5 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
             >
               Confirmar Aquisição
             </button>
@@ -262,7 +262,7 @@ export function InventoryPage({ state, onRefresh }: Props) {
                 {isLow ? (
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                 ) : (
-                  <Package className="w-4 h-4 text-amber-600 shrink-0" />
+                  <Package className="w-4 h-4 text-[#007a3d] shrink-0" />
                 )}
               </div>
               <div className="flex items-baseline justify-between pt-1">
@@ -284,8 +284,8 @@ export function InventoryPage({ state, onRefresh }: Props) {
 
       {/* Purchase History */}
       <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-xs space-y-3">
-        <h3 className="font-semibold text-stone-900 flex items-center gap-2">
-          <ShoppingCart className="w-4 h-4 text-amber-600" /> Histórico de Aquisições
+        <h3 className="font-semibold text-[#005c2e] flex items-center gap-2">
+          <ShoppingCart className="w-4 h-4 text-[#007a3d]" /> Histórico de Aquisições
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">

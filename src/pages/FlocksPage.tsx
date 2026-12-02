@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import {
   Activity,
-  Bird,
   CheckCircle2,
   Plus,
   Syringe,
   XCircle,
 } from 'lucide-react';
+import { ChickenIcon } from '../components/ChickenIcon';
 import type { AppState, Flock } from '../types';
 import { api } from '../api';
 import {
@@ -142,16 +142,16 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-stone-900">Lotes, Crescimento & Sanidade</h2>
+          <h2 className="text-2xl font-bold text-[#005c2e]">Lotes, Crescimento & Sanidade</h2>
           <p className="text-sm text-stone-500">
             Controlo completo desde a entrada dos pintos até ao abate: peso, mortalidade, ração A1/A2, vacinas e vitaminas.
           </p>
         </div>
         <button
           onClick={() => setShowNewFlock(!showNewFlock)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> Entrada de Novo Lote
+          <Plus className="w-4 h-4 text-[#fcd116]" /> Entrada de Novo Lote
         </button>
       </div>
 
@@ -239,7 +239,7 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
           <div className="flex items-end">
             <button
               type="submit"
-              className="w-full px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+              className="w-full px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
             >
               Registar Entrada
             </button>
@@ -255,11 +255,11 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
             onClick={() => setSelectedId(f.id)}
             className={`px-4 py-2 rounded-xl border text-sm font-medium flex items-center gap-2 cursor-pointer ${
               flock?.id === f.id
-                ? 'bg-amber-600 text-white border-amber-600'
+                ? 'bg-[#007a3d] text-white border-[#007a3d]'
                 : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
             }`}
           >
-            <Bird className="w-4 h-4" />
+            <ChickenIcon className="w-4 h-4" />
             <span>{f.code}</span>
             <span
               className={`text-[11px] px-2 py-0.5 rounded-full ${
@@ -347,8 +347,8 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
           {/* Growth Chart + Log Form */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 bg-white rounded-xl border border-stone-200 p-5 shadow-xs space-y-4">
-              <h3 className="font-semibold text-stone-900 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-amber-600" /> Curva de Crescimento (g)
+              <h3 className="font-semibold text-[#005c2e] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#007a3d]" /> Curva de Crescimento (g)
               </h3>
               <GrowthChart
                 logs={metrics.flockLogs}
@@ -395,7 +395,7 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
               onSubmit={handleAddGrowthLog}
               className="bg-white rounded-xl border border-stone-200 p-5 shadow-xs space-y-3 h-fit"
             >
-              <h3 className="font-semibold text-stone-900">Registo Diário / Amostragem</h3>
+              <h3 className="font-semibold text-[#005c2e]">Registo Diário / Amostragem</h3>
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1">Data</label>
                 <input
@@ -498,7 +498,7 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
               >
                 Guardar Registo
               </button>
@@ -507,8 +507,8 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
 
           {/* Plano Sanitário (Vacinas & Vitaminas) */}
           <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-xs space-y-4">
-            <h3 className="font-semibold text-stone-900 flex items-center gap-2">
-              <Syringe className="w-4 h-4 text-amber-600" /> Plano de Vacinas & Vitaminas
+            <h3 className="font-semibold text-[#005c2e] flex items-center gap-2">
+              <Syringe className="w-4 h-4 text-[#007a3d]" /> Plano de Vacinas & Vitaminas
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -546,7 +546,7 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
                   ) : (
                     <button
                       onClick={() => handleMarkHealthApplied(h.id)}
-                      className="px-3 py-1.5 rounded-lg bg-stone-900 text-white text-xs font-medium hover:bg-stone-800 shrink-0 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#007a3d] text-white text-xs font-medium hover:bg-[#005c2e] shrink-0 cursor-pointer"
                     >
                       Marcar Aplicada
                     </button>
@@ -585,7 +585,7 @@ export function FlocksPage({ state, onRefresh, onNavigate }: Props) {
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
               >
                 + Agendar
               </button>

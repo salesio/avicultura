@@ -84,7 +84,7 @@ export function ReportsPage({ state }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-stone-900">Relatórios & Finanças</h2>
+          <h2 className="text-2xl font-bold text-[#005c2e]">Relatórios & Finanças</h2>
           <p className="text-sm text-stone-500">
             Desempenho técnico (crescimento, mortalidade, conversão alimentar) e rentabilidade por lote.
           </p>
@@ -113,9 +113,9 @@ export function ReportsPage({ state }: Props) {
 
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
           >
-            <Printer className="w-4 h-4" /> Imprimir / PDF
+            <Printer className="w-4 h-4 text-[#fcd116]" /> Imprimir / PDF
           </button>
         </div>
       </div>
@@ -169,7 +169,7 @@ export function ReportsPage({ state }: Props) {
 
       {/* Flock Performance Table */}
       <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-xs space-y-3 overflow-x-auto">
-        <h3 className="font-semibold text-stone-900">Desempenho por Lote (Do Princípio ao Fim)</h3>
+        <h3 className="font-semibold text-[#005c2e]">Desempenho por Lote (Do Princípio ao Fim)</h3>
         <table className="w-full text-sm text-left">
           <thead className="text-xs text-stone-500 uppercase border-b border-stone-200">
             <tr>

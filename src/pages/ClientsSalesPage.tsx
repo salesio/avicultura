@@ -109,7 +109,7 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-stone-900">Vendas, Abates & Clientes</h2>
+          <h2 className="text-2xl font-bold text-[#005c2e]">Vendas, Abates & Clientes</h2>
           <p className="text-sm text-stone-500">
             Controlo de saída de aves (vivas ou abatidas) e gestão de clientes fixos e novos.
           </p>
@@ -120,16 +120,16 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
               setSubTab('vendas');
               setShowNewSale(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Nova Venda / Abate
+            <Plus className="w-4 h-4 text-[#fcd116]" /> Nova Venda / Abate
           </button>
           <button
             onClick={() => {
               setSubTab('clientes');
               setShowNewClient(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#fcd116] text-[#004d25] text-sm font-semibold hover:bg-[#eab308] cursor-pointer"
           >
             <UserPlus className="w-4 h-4" /> Novo Cliente
           </button>
@@ -141,7 +141,7 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
         <button
           onClick={() => setSubTab('vendas')}
           className={`px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 cursor-pointer ${
-            subTab === 'vendas' ? 'bg-amber-100 text-amber-900' : 'text-stone-600 hover:bg-stone-100'
+            subTab === 'vendas' ? 'bg-[#007a3d] text-white' : 'text-stone-600 hover:bg-stone-100'
           }`}
         >
           <Receipt className="w-4 h-4" /> Vendas & Abates ({state.sales.length})
@@ -149,7 +149,7 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
         <button
           onClick={() => setSubTab('clientes')}
           className={`px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 cursor-pointer ${
-            subTab === 'clientes' ? 'bg-amber-100 text-amber-900' : 'text-stone-600 hover:bg-stone-100'
+            subTab === 'clientes' ? 'bg-[#007a3d] text-white' : 'text-stone-600 hover:bg-stone-100'
           }`}
         >
           <Users className="w-4 h-4" /> Clientes Fixos & Novos ({state.clients.length})
@@ -357,7 +357,7 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
                   </span>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 cursor-pointer"
+                    className="px-5 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
                   >
                     Confirmar Venda
                   </button>
@@ -415,7 +415,7 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
                       {s.paymentStatus !== 'pago' ? (
                         <button
                           onClick={() => handleMarkPaid(s.id, s.totalAmount)}
-                          className="text-xs px-2.5 py-1 rounded bg-stone-900 text-white hover:bg-stone-800 cursor-pointer"
+                          className="text-xs px-2.5 py-1 rounded bg-[#007a3d] text-white hover:bg-[#005c2e] cursor-pointer"
                         >
                           Liquidar
                         </button>
@@ -494,7 +494,7 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
               <div className="flex items-end">
                 <button
                   type="submit"
-                  className="w-full px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+                  className="w-full px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
                 >
                   Guardar Cliente
                 </button>
@@ -509,7 +509,7 @@ export function ClientsSalesPage({ state, onRefresh }: Props) {
                 onClick={() => setClientFilter(f)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
                   clientFilter === f
-                    ? 'bg-stone-900 text-white'
+                    ? 'bg-[#007a3d] text-white'
                     : 'bg-white border border-stone-200 text-stone-700'
                 }`}
               >

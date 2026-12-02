@@ -99,16 +99,16 @@ export function CoopsPage({ state, onRefresh }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-stone-900">Gestão da Capoeira & To-Do</h2>
+          <h2 className="text-2xl font-bold text-[#005c2e]">Gestão da Capoeira & To-Do</h2>
           <p className="text-sm text-stone-500">
             Preparação sanitária, limpeza, fumigação e escolha da cama (serradura de madeira ou casca de arroz).
           </p>
         </div>
         <button
           onClick={() => setShowNewCoop(!showNewCoop)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> Nova Capoeira
+          <Plus className="w-4 h-4 text-[#fcd116]" /> Nova Capoeira
         </button>
       </div>
 
@@ -140,7 +140,7 @@ export function CoopsPage({ state, onRefresh }: Props) {
           </div>
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
           >
             Criar Capoeira
           </button>
@@ -155,7 +155,7 @@ export function CoopsPage({ state, onRefresh }: Props) {
             onClick={() => setSelectedId(c.id)}
             className={`px-4 py-2.5 rounded-xl border text-sm font-medium flex items-center gap-2 cursor-pointer transition ${
               coop?.id === c.id
-                ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                ? 'bg-[#007a3d] text-white border-[#007a3d] shadow-xs'
                 : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
             }`}
           >
@@ -266,14 +266,14 @@ export function CoopsPage({ state, onRefresh }: Props) {
           <div className="lg:col-span-2 bg-white rounded-xl border border-stone-200 p-5 shadow-xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-semibold text-stone-900 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-600" /> Lista To-Do de Preparação
+                <h3 className="font-semibold text-[#005c2e] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#007a3d]" /> Lista To-Do de Preparação
                 </h3>
                 <p className="text-xs text-stone-500">
                   Marque cada etapa concluída antes da entrada dos pintos.
                 </p>
               </div>
-              <span className="text-sm font-bold text-amber-700">{progressPct}% concluído</span>
+              <span className="text-sm font-bold text-[#007a3d]">{progressPct}% concluído</span>
             </div>
 
             <div className="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
@@ -353,7 +353,7 @@ export function CoopsPage({ state, onRefresh }: Props) {
               </select>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#007a3d] text-white text-sm font-medium hover:bg-[#005c2e] cursor-pointer"
               >
                 Adicionar
               </button>
