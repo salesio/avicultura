@@ -1,4 +1,4 @@
-const CACHE_NAME = 'avigestao-shell-v2';
+const CACHE_NAME = 'avigestao-shell-v3';
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -17,7 +17,16 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+  const url = new URL(req.url);
+  if (
+    req.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/__/') ||
+    url.search.includes('state=') ||
+    url.search.includes('code=')
+  ) {
+    return;
+  }
   event.respondWith(
     fetch(req)
       .then((res) => {

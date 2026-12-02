@@ -12,8 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -56,6 +58,9 @@ export function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [offlineGuest, setOfflineGuest] = useState(
     () => localStorage.getItem('avigestao_offline_guest') === '1'
   );
@@ -174,6 +179,36 @@ export function App() {
     }
   };
 
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const cred = isRegisterMode
+        ? await createUserWithEmailAndPassword(auth, emailInput.trim(), passwordInput)
+        : await signInWithEmailAndPassword(auth, emailInput.trim(), passwordInput);
+      if (cred.user) {
+        setUser(cred.user);
+        setFirebaseSyncActive(true);
+        localStorage.removeItem('avigestao_offline_guest');
+        setOfflineGuest(false);
+      }
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+        setAuthError('Email ou palavra-passe incorretos.');
+      } else if (code === 'auth/email-already-in-use') {
+        setAuthError('Este email já tem conta. Clique em "Já tenho conta".');
+      } else if (code === 'auth/weak-password') {
+        setAuthError('A palavra-passe deve ter pelo menos 6 caracteres.');
+      } else {
+        setAuthError(err instanceof Error ? err.message : 'Erro ao autenticar');
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const handleContinueOffline = () => {
     localStorage.setItem('avigestao_offline_guest', '1');
     setOfflineGuest(true);
@@ -261,6 +296,49 @@ export function App() {
             </svg>
             {authLoading ? 'A autenticar...' : 'Entrar com Google'}
           </button>
+
+          <div className="relative flex items-center py-1">
+            <div className="flex-grow border-t border-stone-200" />
+            <span className="shrink mx-3 text-[11px] text-stone-400">ou com email</span>
+            <div className="flex-grow border-t border-stone-200" />
+          </div>
+
+          <form onSubmit={handleEmailAuth} className="space-y-2.5 text-left">
+            <input
+              type="email"
+              required
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              placeholder="Seu email"
+              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
+            />
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="Palavra-passe (mín. 6)"
+              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-2.5 rounded-xl bg-[#fcd116] hover:bg-[#eab308] text-[#004d25] font-bold text-sm cursor-pointer transition"
+            >
+              {isRegisterMode ? 'Criar Conta & Entrar' : 'Entrar com Email'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegisterMode(!isRegisterMode);
+                setAuthError(null);
+              }}
+              className="w-full text-center text-xs text-[#007a3d] font-medium hover:underline cursor-pointer"
+            >
+              {isRegisterMode ? 'Já tenho conta (Entrar)' : 'Não tem conta? Criar conta rápida'}
+            </button>
+          </form>
 
           <button
             onClick={handleContinueOffline}
