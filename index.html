@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#007a3d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AviGestão" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>AviGestão — Gestão Completa de Avicultura</title>
+    <script type="module" crossorigin src="./assets/index-Nt9bq4Mv.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-lhtDyKE5.css">
+  </head>
+  <body class="bg-[#f4f7f4] text-stone-900 antialiased">
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          let reloaded = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!reloaded) {
+              reloaded = true;
+              window.location.reload();
+            }
+          });
+          navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
