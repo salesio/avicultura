@@ -306,59 +306,65 @@ export function CoopsPage({ state, onRefresh }: Props) {
               />
             </div>
 
-            <ul className="divide-y divide-stone-100">
-              {coop.checklist.map((todo) => {
-                const cat = CATEGORY_LABELS[todo.category] || CATEGORY_LABELS.limpeza;
-                return (
-                  <li
-                    key={todo.id}
-                    className="py-3 flex items-start justify-between gap-3 group"
-                  >
-                    <button
-                      onClick={() => handleToggleTodo(todo.id, !todo.completed)}
-                      className="flex items-start gap-3 text-left flex-1 cursor-pointer"
+            {coop.checklist.length === 0 ? (
+              <div className="py-6 text-center text-xs text-stone-500 border border-dashed border-stone-200 rounded-xl">
+                Nenhuma tarefa adicionada. Selecione uma tarefa na lista abaixo e defina a data.
+              </div>
+            ) : (
+              <ul className="divide-y divide-stone-100">
+                {coop.checklist.map((todo) => {
+                  const cat = CATEGORY_LABELS[todo.category] || CATEGORY_LABELS.limpeza;
+                  return (
+                    <li
+                      key={todo.id}
+                      className="py-3 flex items-start justify-between gap-3 group"
                     >
-                      {todo.completed ? (
-                        <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                      ) : (
-                        <Square className="w-5 h-5 text-stone-400 shrink-0 mt-0.5" />
-                      )}
-                      <div>
-                        <div
-                          className={`text-sm font-medium ${
-                            todo.completed ? 'line-through text-stone-400' : 'text-stone-800'
-                          }`}
-                        >
-                          {todo.title}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 mt-1">
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${cat.color}`}>
-                            {cat.label}
-                          </span>
-                          {todo.scheduledDate && !todo.completed && (
-                            <span className="text-[11px] text-stone-500">
-                              Data: {formatDate(todo.scheduledDate)}
+                      <button
+                        onClick={() => handleToggleTodo(todo.id, !todo.completed)}
+                        className="flex items-start gap-3 text-left flex-1 cursor-pointer"
+                      >
+                        {todo.completed ? (
+                          <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                        ) : (
+                          <Square className="w-5 h-5 text-stone-400 shrink-0 mt-0.5" />
+                        )}
+                        <div>
+                          <div
+                            className={`text-sm font-medium ${
+                              todo.completed ? 'line-through text-stone-400' : 'text-stone-800'
+                            }`}
+                          >
+                            {todo.title}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 mt-1">
+                            <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${cat.color}`}>
+                              {cat.label}
                             </span>
-                          )}
-                          {todo.completedAt && (
-                            <span className="text-[11px] text-stone-400">
-                              Concluído em {formatDate(todo.completedAt)}
-                            </span>
-                          )}
+                            {todo.scheduledDate && !todo.completed && (
+                              <span className="text-[11px] text-stone-500">
+                                Data: {formatDate(todo.scheduledDate)}
+                              </span>
+                            )}
+                            {todo.completedAt && (
+                              <span className="text-[11px] text-stone-400">
+                                Concluído em {formatDate(todo.completedAt)}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                    <button
-                      onClick={() => handleDeleteTodo(todo.id)}
-                      title="Remover tarefa"
-                      className="p-1.5 text-stone-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 transition cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteTodo(todo.id)}
+                        title="Remover tarefa"
+                        className="p-1.5 text-stone-400 hover:text-rose-600 transition cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
 
             <form onSubmit={handleAddTodo} className="pt-3 border-t border-stone-100 space-y-2.5">
               <div>

@@ -76,7 +76,7 @@ export const localMutations = {
       beddingType: (body.beddingType as Coop['beddingType']) || null,
       beddingNotes: String(body.beddingNotes || ''),
       lastFumigationDate: (body.lastFumigationDate as string) || null,
-      checklist: DEFAULT_COOP_CHECKLIST(),
+      checklist: [],
     };
     db.coops.push(coop);
     writeLocalState(db);
@@ -132,7 +132,7 @@ export const localMutations = {
     const coop = db.coops.find((c) => c.id === coopId);
     if (coop) {
       coop.status = 'preparacao';
-      coop.checklist = DEFAULT_COOP_CHECKLIST();
+      coop.checklist = [];
       writeLocalState(db);
     }
     return coop;

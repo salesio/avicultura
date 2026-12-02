@@ -42,7 +42,7 @@ app.post('/api/coops', (req, res) => {
     beddingType: req.body.beddingType || null,
     beddingNotes: req.body.beddingNotes || '',
     lastFumigationDate: req.body.lastFumigationDate || null,
-    checklist: DEFAULT_COOP_CHECKLIST(),
+    checklist: [],
   };
   db.coops.push(coop);
   writeDb(db);
@@ -112,7 +112,7 @@ app.post('/api/coops/:id/reset-checklist', (req, res) => {
   const coop = db.coops.find((c) => c.id === req.params.id);
   if (!coop) return res.status(404).json({ error: 'Capoeira não encontrada' });
   coop.status = 'preparacao';
-  coop.checklist = DEFAULT_COOP_CHECKLIST();
+  coop.checklist = [];
   writeDb(db);
   res.json(coop);
 });
